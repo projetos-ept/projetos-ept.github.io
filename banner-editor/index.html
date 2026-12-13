@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Banner Lab</title>
+<style>
+body{margin:3rem auto;padding:0 1.25rem;max-width:36rem;background:#f6f6ef;color:#173526;font:1rem/1.55 system-ui}a{color:#124830}li{margin:.4rem 0}button{font:inherit;cursor:pointer}#portal{display:inline-block;padding:.6rem 1rem;border-radius:.4rem;background:#124830;color:white;text-decoration:none}
+</style>
+<main>
+<h1>Banner Lab</h1>
+<a id="portal" href="https://banerlab-portal.lucas-batista-biomedico.workers.dev/">Entrar no portal</a>
+<section id="recovery" hidden>
+<h2>Projetos salvos neste navegador</h2>
+<p>O portal mudou de endereço. Baixe os projetos que deseja levar e use <strong>Importar JSON</strong> depois de entrar.</p>
+<ul id="projects"></ul>
+</section>
+</main>
+<script>
+const portal = document.getElementById('portal');
+if (['#lote','#/lote'].includes(location.hash)) portal.href += 'lote.html';
+const list = document.getElementById('projects');
+function offer(doc, label) {
+  if (!doc || typeof doc !== 'object' || !Array.isArray(doc.blocks)) return;
+  const title = String(doc.title || 'Sem título');
+  const button = document.createElement('button');
+  button.textContent = label + ' · ' + title;
+  button.addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(doc, null, 2)], {type:'application/json'}));
+    a.download = (title.replace(/[^\p{L}\p{N} _-]/gu, '').slice(0,80) || 'banner') + '.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+  list.appendChild(document.createElement('li')).appendChild(button);
+}
+for (const [key,label] of [
+  ['aquilombe-banner-lab:document:v2','Rascunho'], ['aquilombe-banner-lab:projects:v2','Projeto'], ['banerlab:templates','Modelo']
+]) {
+  try {
+    const value = JSON.parse(localStorage.getItem(key));
+    for (const doc of Array.isArray(value) ? value : [value]) offer(doc,label);
+  } catch { /* Another saved item may still be readable. */ }
+}
+if (list.childElementCount) document.getElementById('recovery').hidden = false;
+else location.replace(portal.href);
+</script>
+</html>
